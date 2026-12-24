@@ -1,171 +1,187 @@
 <div align="center">
   <img src="app/static/favicon.svg" width="54" height="54" alt="SimpleTorrent">
   <h1>SimpleTorrent</h1>
-  <p><strong>Скачает сервер. Заберёте вы.</strong></p>
-  <p>Личная торрент-очередь для Raspberry Pi и домашнего Linux-сервера.</p>
+  <p><strong>Queue downloads on your home server. Pick up the files from any browser.</strong></p>
+  <p>For a Raspberry Pi or a Linux server on your home network.</p>
   <p>
     <a href="https://github.com/art9762/SimpleTorrent/actions/workflows/ci.yml"><img src="https://github.com/art9762/SimpleTorrent/actions/workflows/ci.yml/badge.svg" alt="Checks"></a>
     <img src="https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white" alt="Python 3.12">
     <img src="https://img.shields.io/badge/Raspberry_Pi-arm64-c51a4a?logo=raspberrypi&logoColor=white" alt="Raspberry Pi ARM64">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-61725f" alt="GPL-3.0"></a>
   </p>
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#magnet-links">Magnet links</a> ·
+    <a href="#storage">Storage</a> ·
+    <a href="#configuration">Configuration</a> ·
+    <a href="#maintenance">Maintenance</a> ·
+    <a href="#development">Development</a>
+  </p>
 </div>
 
-Загрузите `.torrent` с компьютера или телефона либо добавьте magnet-ссылку (v1). SimpleTorrent скачает содержимое на диск сервера, покажет прогресс и позволит забрать готовые файлы через браузер. Очередь продолжает работать, даже если закрыть вкладку.
+Drop in one or more `.torrent` files or paste a v1 magnet link. Transmission downloads the content to disk on the server, even after you close the tab. Return from a phone or computer to retrieve individual files or the entire download as a ZIP.
 
-![Интерфейс SimpleTorrent с тестовыми данными](docs/interface-desktop.png)
+[![SimpleTorrent desktop queue with sample transfers and disk usage](docs/interface-desktop.png)](docs/interface-desktop.png)
+
+*The web interface is in Russian. The screenshots use sample data.*
 
 <details>
-<summary>Интерфейс на телефоне</summary>
+<summary>See the mobile layout</summary>
 
-<img src="docs/interface-mobile.png" width="320" alt="Мобильный интерфейс с тестовыми данными">
+<img src="docs/interface-mobile.png" width="320" alt="SimpleTorrent mobile queue with sample transfers">
 
 </details>
 
-## Возможности
+## Quick start
 
-- Несколько `.torrent` за раз: выбор файлов или drag & drop.
-- Magnet-ссылки v1: добавление по ссылке, ожидание метаданных, пауза и продолжение.
-- Живые показатели прогресса, скорости, пиров и оставшегося времени.
-- Пауза, продолжение и очередь из трёх одновременных скачиваний.
-- Отдельные готовые файлы доступны, пока остальные ещё скачиваются.
-- Вся загрузка одним ZIP: потоковая передача без временной копии и без сжатия, чтобы беречь процессор.
-- Докачка отдельных файлов по HTTP Range.
-- Поиск, фильтры, сортировка, светлая и тёмная темы.
-- Адаптивный русский интерфейс для телефона, планшета и компьютера; без внешних шрифтов, CDN и фронтенд-сборки.
-- Пароль, недельная сессия, CSRF-защита и лимит попыток входа.
-- Проверка свободного места с учётом незавершённых загрузок; аварийная пауза при заполнении диска.
-- Очередь, файлы и лимиты скорости сохраняются после перезапуска.
-
-## Быстрый запуск на Raspberry Pi
-
-Нужны **64-битная Raspberry Pi OS / Debian**, Python 3 для настройки, Git, Docker Engine и плагин Docker Compose. Лучше Pi 4/5 с SSD; данные можно хранить и на SD-карте. Проект не объединяет RAM устройств: скачанные файлы лежат на диске.
+Use 64-bit Raspberry Pi OS or Debian with Git, Python 3 for setup, Docker Engine and the Docker Compose plugin. A Pi 4 or 5 with an SSD is a good fit. An SD card also works. Files live on the server's disk.
 
 ```bash
 git clone https://github.com/art9762/SimpleTorrent.git
 cd SimpleTorrent
 python3 scripts/setup.py
 docker compose up -d --build
+hostname -I
 ```
 
-Скрипт попросит пароль, создаст закрытый `.env` и независимые ключи для сессии и Transmission. Существующий `.env` он не перезаписывает. Для автоматически сгенерированного пароля: `python3 scripts/setup.py --generate`.
+The [setup script](scripts/setup.py) prompts for a password and creates a private `.env` with separate session and Transmission credentials. To generate a password, use `python3 scripts/setup.py --generate` in place of the interactive command and save the printed password. Setup leaves any existing `.env` untouched.
 
-Откройте **`http://<IP-малинки>:8080`** и введите выбранный пароль. IP можно посмотреть командой `hostname -I`. Первое создание образов занимает несколько минут, особенно на Raspberry Pi.
+The first build can take several minutes. Find the Pi's LAN address in the output of `hostname -I`, open `http://<PI-IP>:8080` on the same network and sign in.
 
-1. Добавьте `.torrent`, перетащите несколько файлов на страницу или нажмите **«Magnet-ссылка»**.
-2. Оставьте сервер работать; браузер можно закрыть.
-3. Нажмите **«Забрать»** → скачайте отдельные файлы или весь ZIP.
-4. Удалите загрузку с файлами, когда захотите освободить место.
+1. Upload a torrent file, drag several onto the page or paste a magnet link.
+2. Leave the server running. Up to three downloads can run at once.
+3. Retrieve a completed file while the rest download, or wait for the whole torrent to finish and download one ZIP.
+4. When you need the space back, choose the removal option that deletes the files too.
 
-> Приложение рассчитано на личную локальную сеть. Для доступа из поездки используйте VPN в домашнюю сеть; для публикации в интернете настройте HTTPS и обратный прокси. Не пробрасывайте порт 9091: RPC Transmission уже доступен только внутри Docker-сети.
+> [!IMPORTANT]
+> Use a trusted LAN. HTTP leaves credentials and files unencrypted in transit. For remote access, use a VPN into your home network. If you publish through a reverse proxy, enable HTTPS and secure cookies. Keep Transmission RPC port `9091` private to the Docker network.
 
-## Добавление magnet-ссылки
+## Working with the queue
 
-Нажмите **«Magnet-ссылка»**, вставьте ссылку и выберите **«Добавить ссылку»**. Поддерживается v1 `btih` в hex или base32; несколько представлений одного hash считаются одной загрузкой. Ссылка ограничена 4096 символами и 20 трекерами. Чистые v2-ссылки пока не принимаются.
+- **Track progress.** See transfer speeds, peer counts and estimated time remaining. Search, sort, filter, pause or resume items. The queue, data and speed limits survive restarts.
+- **Retrieve files.** Individual files support HTTP Range requests for resuming. ZIP downloads stream without compression or a temporary copy to reduce CPU and disk use. ZIP transfers cannot resume.
+- **Switch devices.** The responsive interface has light and dark themes and uses local assets. No CDN, external fonts or frontend build is required.
+- **Control access.** Password authentication includes seven-day sessions, CSRF protection and login rate limiting.
 
-До получения метаданных карточка показывает **«Получаем метаданные»** и **«Размер определяется»**. Такой торрент остаётся в фильтре **«В процессе»**, а на паузе — в **«На паузе»**. Список файлов и ZIP появятся после метаданных и фактической готовности файлов. Если доступных пиров нет, ожидание может длиться неопределённо; загрузку можно приостановить, продолжить или удалить.
+## Magnet links
 
-Размер magnet нельзя проверить заранее. После метаданных сервер учитывает оставшийся объём; при превышении доступного места монитор приостанавливает незавершённые загрузки. Монитор работает раз в 5 секунд, поэтому между получением метаданных и паузой возможна короткая передача данных. Освободите диск или удалите ненужные записи из очереди, затем продолжите вручную.
+Open the magnet dialog, paste the URI and submit it. SimpleTorrent accepts a v1 `btih` in hexadecimal or Base32. Both encodings of the same hash refer to one download. Each URI can contain up to 4,096 characters and 20 trackers.
+
+While Transmission retrieves metadata, the size is unknown and the entry appears under active downloads unless paused. If peers are unavailable, the wait can be indefinite. You can still pause, resume or remove the item. Files become available as they finish. The archive requires the complete download.
 
 <details>
-<summary>Magnet в интерфейсе — тестовые данные</summary>
+<summary>Waiting for metadata on desktop and mobile</summary>
 
-![Ожидание метаданных на компьютере](docs/magnet-desktop.png)
-<img src="docs/magnet-mobile.png" width="320" alt="Ожидание метаданных на телефоне, тёмная тема">
+![Desktop queue waiting for magnet metadata](docs/magnet-desktop.png)
+
+<img src="docs/magnet-mobile.png" width="320" alt="Dark mobile view while a magnet link waits for metadata">
 
 </details>
 
-## Где хранятся файлы
+## Storage
 
-По умолчанию — в постоянном Docker volume `simpletorrent_torrent-data`. Внутри него:
+The default Docker volume is `simpletorrent_torrent-data`. Both services mount it at `/data`.
 
 ```text
 /data/
-  config/                    очередь и настройки Transmission
-  downloads/<info-hash>/     отдельная папка для каждого торрента
+  config/                  Transmission queue and settings
+  downloads/<info-hash>/   One directory per torrent
 ```
 
-`docker compose down` сохраняет данные. **`docker compose down -v` удалит volume вместе с файлами и очередью.** Это не команда обычной остановки.
+> [!WARNING]
+> `docker compose down` keeps the volume. Adding `-v` deletes the named volume, including the queue and downloaded files.
 
-### Подключённый SSD
+### Use an external SSD
 
-Сначала смонтируйте накопитель в ОС. Создайте каталог и дайте доступ контейнерам (UID/GID 10001):
+Mount the drive on the host first. Create a dedicated directory and grant access to the container user and group, both ID 10001.
 
 ```bash
-sudo mkdir -p /mnt/ssd/simpletorrent/config /mnt/ssd/simpletorrent/downloads
+sudo mkdir -p /mnt/ssd/simpletorrent/config \
+  /mnt/ssd/simpletorrent/downloads
 sudo chown -R 10001:10001 /mnt/ssd/simpletorrent
 ```
 
-Добавьте в `.env`:
+Add this line to `.env`.
 
 ```dotenv
 ST_STORAGE=/mnt/ssd/simpletorrent
 ```
 
-Затем `docker compose up -d`. Путь должен быть абсолютным, а накопитель — постоянно смонтированным до запуска Docker. Этот параметр **выбирает другое хранилище, а не переносит старые файлы**. Для переноса остановите контейнеры и скопируйте всё содержимое `/data`, включая `config`, в новый каталог.
+The path must be absolute and the drive must be mounted before Docker starts. Changing `ST_STORAGE` selects a new location. To migrate existing data, stop both containers first and copy everything under the old `/data`, including `config`, to the new directory. Then run `docker compose up -d`.
 
-## Настройки
+### Disk space and removal
 
-| Переменная `.env` | По умолчанию | Назначение |
-| --- | --- | --- |
-| `ST_PASSWORD` | задаётся при настройке | Пароль интерфейса, минимум 12 символов |
-| `ST_SESSION_SECRET` | случайный ключ | Подпись сессии, минимум 32 символа |
-| `ST_RPC_PASSWORD` | отдельный случайный ключ | Внутренний пароль Transmission |
-| `ST_PORT` | `8080` | HTTP-порт на Raspberry Pi |
-| `ST_BIND` | `0.0.0.0` | Адрес публикации портов; можно указать LAN IP |
-| `ST_STORAGE` | Docker volume | Абсолютный путь к каталогу на SSD |
-| `ST_RESERVE_MIB` | `256` | Минимальный запас свободного места, МиБ |
-| `ST_SECURE_COOKIE` | `false` | Включите `true` для HTTPS |
+The server reserves all remaining bytes for known downloads, including paused items. A magnet link has no known size until metadata arrives. If the queue exceeds free space, the monitor pauses incomplete transfers. It checks every five seconds, so a small amount of data can transfer before a pause. Free up space and resume manually.
 
-Лимиты скачивания и раздачи меняются в **«Настройках»** интерфейса. `0` снимает ограничение. Начальные значения: скачивание без лимита, раздача до 1024 КиБ/с. Transmission останавливает раздачу при ratio 1.0. Готовые файлы остаются доступными независимо от раздачи.
+Files remain on disk until you delete them. Removing just the queue entry hides the files in the UI. Adding the same torrent again lets Transmission check the existing data.
 
-Смена пароля: измените `ST_PASSWORD`, замените `ST_SESSION_SECRET` новым случайным ключом, затем `docker compose up -d`. Смена ключа завершит старые сессии. `.env` не коммитится в Git.
+## Configuration
 
-Порт `51413/tcp+udp` используется для входящих BitTorrent-соединений. Для работы приложения достаточно HTTP 8080 и исходящих соединений; проброс peer-порта на роутере может улучшить доступность для пиров. UPnP отключён.
+Edit [the environment settings](.env.example) in your local `.env`. Keep that file out of Git.
 
-## Обслуживание
+| Variable | Purpose and default |
+| --- | --- |
+| `ST_PASSWORD` | Web password, at least 12 characters |
+| `ST_SESSION_SECRET` | Random session signing key, at least 32 characters |
+| `ST_RPC_PASSWORD` | Separate random password for Transmission |
+| `ST_PORT` | HTTP port, default `8080` |
+| `ST_BIND` | Host address, default `0.0.0.0`. Set the LAN IP to narrow the binding. |
+| `ST_STORAGE` | Named Docker volume by default, or an absolute host path |
+| `ST_RESERVE_MIB` | Free space to keep available, default 256 MiB |
+| `ST_SECURE_COOKIE` | Defaults to `false`. Set to `true` with HTTPS. |
+
+**Changing the password.** Update `ST_PASSWORD`, rotate `ST_SESSION_SECRET` to a new random key and run `docker compose up -d`. Rotating the key signs out existing sessions.
+
+**Transfer limits.** In the web settings, zero means unlimited. By default, downloads are unlimited, uploads are capped at 1,024 KiB/s and seeding stops at a ratio of 1.0. Completed files remain available after seeding ends.
+
+**Networking.** Incoming peers use TCP and UDP port `51413`. The app works with LAN access to the web port and outbound connectivity. Forwarding the peer port on your router is optional and can improve peer reachability. Automatic port forwarding is disabled.
+
+## Maintenance
+
+Run these commands from the repository root as needed.
 
 ```bash
-# Состояние и журналы
+# Check status and inspect recent logs
 docker compose ps
 docker compose logs --tail=100
 
-# Остановить / запустить, сохранив данные
+# Stop and restart without removing data
 docker compose stop
 docker compose start
 
-# Обновить код и образы
+# Update the code and rebuild
 git pull --ff-only
 docker compose up -d --build
 
-# Проверить готовность API и торрент-движка
+# Check the API and Transmission on the default port
 curl --fail http://localhost:8080/healthz
 ```
 
-Резервная копия: остановите оба контейнера, сохраните `.env` и всё содержимое `/data`, затем запустите контейнеры. Для SSD это выбранный каталог; для named volume путь показывает `docker volume inspect simpletorrent_torrent-data`.
+- **Backups.** Stop both containers, back up `.env` securely along with all of `/data`, then restart. For an SSD use the configured directory. For the default volume, locate it with `docker volume inspect simpletorrent_torrent-data`.
+- **SSD access errors.** Check directory ownership and permissions for UID 10001.
+- **Engine unavailable.** Inspect `docker compose logs transmission`.
+- **New items refused.** Check available space, [reserved capacity](#disk-space-and-removal) and the 200-item library limit.
 
-Если мало места, новые торренты не добавляются. Для известных метаданных в очереди резервируется **весь оставшийся объём**, включая загрузки на паузе. Размер ожидающих метаданные magnet показывается как неизвестный и в этот объём пока не входит. Если диск заполнится другой программой или после метаданных очередь окажется больше доступного места, монитор раз в 5 секунд приостановит незавершённые загрузки. Освободите место и нажмите продолжение вручную.
+## Development
 
-При ошибке доступа к SSD проверьте владельца каталога и права для UID 10001. Если интерфейс сообщает, что торрент-сервис недоступен, смотрите `docker compose logs transmission`.
-
-## Разработка и проверки
+Use Python 3.12 and Node.js 22 to match [CI](.github/workflows/ci.yml). The server itself runs without npm.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 pytest -q
 node --check app/static/app.js
+```
 
-# Интеграция с настоящим Transmission, без публичных торрентов
-# transmission-daemon должен быть установлен и доступен в PATH
+For integration tests, install `transmission-daemon` and make sure it is on `PATH`. Tests use a local web seed or a synthetic magnet hash without public torrents.
+
+```bash
 ST_INTEGRATION=1 pytest -q tests/test_integration.py
-
-# Только magnet: синтетический hash без трекеров/пиров, без передачи содержимого
 ST_INTEGRATION=1 pytest -q tests/test_integration.py -k magnet
 ```
 
-Браузерные тесты (нужны только разработчику, приложение работает без npm):
+For browser tests, start in the repository root.
 
 ```bash
 cd tests/browser
@@ -174,18 +190,18 @@ npx playwright install chromium
 ST_TEST_PYTHON=../../.venv/bin/python npm test
 ```
 
-Тесты запускают локальный FastAPI с синтетическим движком и проверяют desktop/mobile в светлой и тёмной темах. Они не подключаются к трекерам и не скачивают содержимое через BitTorrent.
+Playwright runs against a local FastAPI instance with a simulated engine. It checks desktop and mobile layouts in light and dark themes without contacting trackers or transferring torrent content.
 
-[Архитектура и API](docs/development.md) · [Что проверено](docs/validation/2026-10-23-magnet.md) · [Что осталось сделать](docs/REMAINING_WORK.md)
+GitHub Actions also checks API behavior, security, queue recovery and the Compose health endpoint. It builds both container images for `linux/amd64` and `linux/arm64`.
 
-GitHub Actions проверяет API и безопасность, реальное скачивание из локального webseed и восстановление очереди; собирает оба образа для `linux/amd64` и `linux/arm64`, затем запускает Compose с проверкой healthcheck.
+[Architecture and API](docs/development.md) · [Validation notes](docs/validation/2026-10-23-magnet.md) · [Remaining work](docs/REMAINING_WORK.md) · [Contributing](CONTRIBUTING.md)
 
-## Границы первой версии
+## Supported formats and limits
 
-Поддерживаются **BitTorrent v1 и гибридные `.torrent`** (загружаемые файлы до 4 МиБ и 10 000 файлов), а также magnet-ссылки с v1 `btih`; до 200 загрузок в библиотеке. Метаданные magnet получает и разбирает Transmission, поэтому предварительная проверка структуры `.torrent` к ним не применяется. Чистые v2-торренты, выбор только части файлов, несколько пользователей и RSS пока не реализованы. Архив выдаётся после готовности всей загрузки; HTTP-докачка работает для отдельных файлов, но не для ZIP. Скачивание через HTTP ограничено скоростью сети и диска Raspberry Pi.
+- Up to **200 downloads** in the library. Uploaded v1 and hybrid `.torrent` metadata files can be up to **4 MiB** and describe up to **10,000 files**.
+- Transmission fetches and parses v1 magnet metadata directly, so the structural preflight checks for uploaded torrent files do not apply to magnets.
+- Pure v2 torrents, selective file downloading, multiple user accounts and RSS feeds are outside the current feature set. HTTP retrieval speed depends on server storage and network throughput.
 
-Пароль защищает вход, но HTTP сам по себе не шифрует трафик. Файлы не удаляются автоматически. Если удалить только запись, данные остаются на диске без ссылки в интерфейсе; повторное добавление того же торрента позволяет Transmission проверить существующие файлы.
+## License
 
-## Лицензия
-
-[GNU GPL v3](LICENSE). Исходная лицензия репозитория сохранена.
+[GNU GPL v3](LICENSE)
